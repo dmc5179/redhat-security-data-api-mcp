@@ -1,0 +1,8 @@
+services:
+  mcp-server:
+    build:
+      context: .
+      dockerfile: Containerfile
+    stdin_open: true
+    environment:
+      - REDHAT_SECURITY_API_URL=https://access.redhat.com/hydra/rest/securitydata
