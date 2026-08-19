@@ -32,7 +32,7 @@ Replace `/absolute/path/to/` with the actual path to this repository on your mac
   "mcpServers": {
     "redhat-security-data": {
       "command": "podman",
-      "args": ["run", "-i", "--rm", "redhat-security-data-mcp"]
+      "args": ["run", "-i", "--rm", "quay.io/danclark/redhat-security-data-mcp:latest"]
     }
   }
 }
