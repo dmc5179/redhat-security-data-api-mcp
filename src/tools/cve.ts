@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { apiGet } from "../api-client.js";
+import { apiGet, apiPath } from "../api-client.js";
+import { formatResult } from "../format.js";
 
 export const searchCvesSchema = z.object({
   before: z
@@ -41,7 +42,7 @@ export const searchCvesSchema = z.object({
   cvss_score: z
     .number()
     .optional()
-    .describe("Minimum CVSSv2 score (e.g. 7.0)"),
+    .describe("Minimum CVSSv2 score (e.g. 7.0). Newer CVEs usually have only CVSSv3 scores; prefer cvss3_score"),
   cvss3_score: z
     .number()
     .optional()
@@ -56,12 +57,17 @@ export const searchCvesSchema = z.object({
     .describe("Return CVEs created within this many days"),
   page: z
     .number()
+    .int()
+    .min(1)
     .optional()
-    .describe("Page number (default: 1)"),
+    .describe("Page number, starting at 1 (default: 1)"),
   per_page: z
     .number()
-    .optional()
-    .describe("Results per page (default: 1000)"),
+    .int()
+    .min(1)
+    .max(1000)
+    .default(100)
+    .describe("Results per page (default: 100, max 1000). Page with `page` rather than raising this."),
 });
 
 export async function searchCves(
@@ -72,18 +78,20 @@ export async function searchCves(
     if (v !== undefined) params[k] = String(v);
   }
   const data = await apiGet("/cve.json", params);
-  return JSON.stringify(data, null, 2);
+  return formatResult(data);
 }
 
 export const getCveDetailsSchema = z.object({
   cve_id: z
     .string()
+    .trim()
+    .regex(/^CVE-\d{4}-\d{4,}$/i, "Expected a CVE ID like CVE-2024-1234")
     .describe("The CVE ID (e.g. CVE-2024-1234)"),
 });
 
 export async function getCveDetails(
   input: z.infer<typeof getCveDetailsSchema>,
 ): Promise<string> {
-  const data = await apiGet(`/cve/${input.cve_id}.json`);
-  return JSON.stringify(data, null, 2);
+  const data = await apiGet(apiPath("/cve", input.cve_id));
+  return formatResult(data);
 }

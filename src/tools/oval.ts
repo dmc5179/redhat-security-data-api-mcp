@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { apiGet } from "../api-client.js";
+import { apiGet, apiPath } from "../api-client.js";
+import { formatResult } from "../format.js";
 
 export const listOvalStreamsSchema = z.object({
   label: z
@@ -20,18 +21,20 @@ export async function listOvalStreams(
     if (v !== undefined) params[k] = String(v);
   }
   const data = await apiGet("/oval/ovalstreams.json", params);
-  return JSON.stringify(data, null, 2);
+  return formatResult(data);
 }
 
 export const getOvalStreamSchema = z.object({
   base: z
     .string()
+    .trim()
+    .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, "Expected a stream base name like RHEL9")
     .describe("The OVAL stream base name (e.g. RHEL7, RHEL9)"),
 });
 
 export async function getOvalStream(
   input: z.infer<typeof getOvalStreamSchema>,
 ): Promise<string> {
-  const data = await apiGet(`/oval/ovalstreams/${input.base}.json`);
-  return JSON.stringify(data, null, 2);
+  const data = await apiGet(apiPath("/oval/ovalstreams", input.base));
+  return formatResult(data);
 }

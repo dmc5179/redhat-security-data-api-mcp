@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node.js v20 or later
+- Node.js v22 or later
 - npm
 
 ## Install Dependencies
@@ -80,6 +80,8 @@ The image's default entrypoint still uses stdio, so `podman run -i --rm redhat-s
 | Variable | Default | Description |
 | --- | --- | --- |
 | `REDHAT_SECURITY_API_URL` | `https://access.redhat.com/hydra/rest/securitydata` | Base URL for the Red Hat Security Data API |
+| `REDHAT_SECURITY_API_TIMEOUT_MS` | `30000` | Timeout in milliseconds for each Red Hat API request |
+| `MCP_MAX_OUTPUT_CHARS` | `100000` | Tool output longer than this many characters (about 25K tokens) is shortened (whole list items are kept, so JSON stays valid) with a note telling the model to narrow the query. `0` disables the cap |
 | `MCP_TRANSPORT` | `stdio` | `stdio` or `http`. The `--transport <stdio\|http>` and `--http` command-line flags take precedence |
 | `MCP_HOST` | `127.0.0.1` | HTTP mode: address to bind |
 | `MCP_PORT` | `3000` | HTTP mode: port to listen on |

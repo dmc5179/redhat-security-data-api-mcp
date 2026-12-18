@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { apiGet } from "../api-client.js";
+import { apiGet, apiPath } from "../api-client.js";
+import { formatResult } from "../format.js";
 
 export const searchCsafSchema = z.object({
   before: z
@@ -36,12 +37,17 @@ export const searchCsafSchema = z.object({
     .describe("Return CSAF documents created within this many days"),
   page: z
     .number()
+    .int()
+    .min(1)
     .optional()
-    .describe("Page number (default: 1)"),
+    .describe("Page number, starting at 1 (default: 1)"),
   per_page: z
     .number()
-    .optional()
-    .describe("Results per page (default: 1000)"),
+    .int()
+    .min(1)
+    .max(1000)
+    .default(10)
+    .describe("Results per page (default: 10, max 1000). Summaries list every released package, so one can be tens of KB; keep this small and page with `page`."),
 });
 
 export async function searchCsaf(
@@ -52,18 +58,20 @@ export async function searchCsaf(
     if (v !== undefined) params[k] = String(v);
   }
   const data = await apiGet("/csaf.json", params);
-  return JSON.stringify(data, null, 2);
+  return formatResult(data);
 }
 
 export const getCsafDetailsSchema = z.object({
   rhsa_id: z
     .string()
+    .trim()
+    .regex(/^RH[SBE]A-\d{4}:\d{4,7}$/i, "Expected an advisory ID like RHSA-2024:1234")
     .describe("The RHSA advisory ID (e.g. RHSA-2024:1234)"),
 });
 
 export async function getCsafDetails(
   input: z.infer<typeof getCsafDetailsSchema>,
 ): Promise<string> {
-  const data = await apiGet(`/csaf/${input.rhsa_id}.json`);
-  return JSON.stringify(data, null, 2);
+  const data = await apiGet(apiPath("/csaf", input.rhsa_id));
+  return formatResult(data);
 }

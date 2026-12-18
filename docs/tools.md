@@ -19,7 +19,7 @@ Search and list CSAF (Common Security Advisory Framework) documents.
 | `package` | string | Package name (e.g. kernel) |
 | `created_days_ago` | number | Documents created within N days |
 | `page` | number | Page number (default: 1) |
-| `per_page` | number | Results per page (default: 1000) |
+| `per_page` | number | Results per page (default: 10, max 1000; summaries list every released package, so one can be tens of KB) |
 
 ### `get_csaf_details`
 
@@ -27,7 +27,7 @@ Retrieve the full CSAF document for a specific advisory.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `rhsa_id` | string | The RHSA ID (e.g. RHSA-2024:1234) |
+| `rhsa_id` | string | The advisory ID, format `RHSA-YYYY:NNNN` (e.g. RHSA-2024:1234) |
 
 ## CVE Tools
 
@@ -51,7 +51,7 @@ Search CVEs with filters.
 | `include_package_state` | boolean | Include package state info |
 | `created_days_ago` | number | CVEs created within N days |
 | `page` | number | Page number (default: 1) |
-| `per_page` | number | Results per page (default: 1000) |
+| `per_page` | number | Results per page (default: 100, max 1000) |
 
 ### `get_cve_details`
 
@@ -59,7 +59,7 @@ Retrieve full details for a specific CVE.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `cve_id` | string | The CVE ID (e.g. CVE-2024-1234) |
+| `cve_id` | string | The CVE ID, format `CVE-YYYY-NNNN` (e.g. CVE-2024-1234) |
 
 ## OVAL Tools
 
@@ -79,3 +79,7 @@ Retrieve OVAL stream data for a specific product.
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `base` | string | OVAL stream base name (e.g. RHEL7, RHEL9) |
+
+## Output limits
+
+Tool output longer than `MCP_MAX_OUTPUT_CHARS` (default 100,000 characters, about 25K tokens) is shortened, with a note asking the model to narrow the query. For list results the tool returns as many complete items as fit, so the JSON stays valid. Output is compact JSON (not pretty-printed) to save tokens. Use filters, a smaller `per_page`, and `page` to stay under it.

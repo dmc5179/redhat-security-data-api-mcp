@@ -26,19 +26,19 @@ docs/
   building.md           Build from source, container (Podman), env vars
   claude-desktop-setup.md  Claude Desktop and Claude Code MCP client config
   tools.md              Parameter reference for all six tools
-Containerfile           Multi-stage production build (UBI 9, nodejs:20)
+Containerfile           Multi-stage production build (UBI 9, nodejs:22)
 build.sh                Podman container image build script
 podman-compose.yml      Shared HTTP instance on 127.0.0.1:3000
 ```
 
 ## Tech Stack
 
-- **Language**: TypeScript (Node.js v20+, ES2022, Node16 module resolution)
+- **Language**: TypeScript (Node.js v22+, ES2022, Node16 module resolution)
 - **MCP SDK**: `@modelcontextprotocol/sdk` (official TypeScript SDK, not FastMCP) — `McpServer` class with `StdioServerTransport` or `StreamableHTTPServerTransport`
 - **HTTP**: `express` via the SDK's `createMcpExpressApp` (JSON parsing + Host header validation)
 - **Validation**: `zod` — all tool inputs have Zod schemas with LLM-facing descriptions
 - **Outbound HTTP**: Native `fetch` (no axios) — the API returns gzip by default and fetch handles it
-- **Container**: UBI 9 (`ubi9/ubi` builder, `ubi9/ubi-minimal` runtime, `nodejs:20` module), multi-stage build, runs as UID 1001
+- **Container**: UBI 9 (`ubi9/ubi` builder, `ubi9/ubi-minimal` runtime, `nodejs:22` module), multi-stage build, runs as UID 1001
 
 ## MCP Tools
 
@@ -71,6 +71,8 @@ podman compose up --build # shared HTTP instance on localhost:3000
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `REDHAT_SECURITY_API_URL` | `https://access.redhat.com/hydra/rest/securitydata` | API base URL |
+| `REDHAT_SECURITY_API_TIMEOUT_MS` | `30000` | Timeout for each Red Hat API request |
+| `MCP_MAX_OUTPUT_CHARS` | `100000` | Truncate tool output longer than this (about 25K tokens); `0` disables |
 | `MCP_TRANSPORT` | `stdio` | `stdio` or `http` (`--transport`/`--http` flags override) |
 | `MCP_HOST` | `127.0.0.1` | HTTP bind address |
 | `MCP_PORT` | `3000` | HTTP port |
@@ -139,7 +141,7 @@ Both phases offer "Option A: MCP server" (preferred, interactive) and
 ## Design Decisions
 
 - **Native fetch over axios**: The Red Hat API returns gzip-compressed responses
-  by default. Node.js 20+ `fetch` handles decompression transparently, so no
+  by default. Node.js 22+ `fetch` handles decompression transparently, so no
   extra dependency is needed.
 - **Zod schemas with descriptions**: Every tool parameter has a `.describe()`
   string written for LLM consumption — these are what Claude reads to decide
