@@ -20,4 +20,5 @@ COPY package.json package-lock.json* ./
 RUN npm ci --omit=dev
 COPY --from=builder /app/dist/ dist/
 USER 1001
+EXPOSE 3000
 ENTRYPOINT ["node", "dist/index.js"]

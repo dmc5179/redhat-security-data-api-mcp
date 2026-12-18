@@ -55,6 +55,54 @@ Add to your project's `.mcp.json` or Claude Code settings:
 }
 ```
 
+## Shared HTTP instance (one server for every session)
+
+With stdio, every Claude session starts its own copy of the server. To run one instance instead, start it in HTTP mode (see [building.md](building.md#http-mode-one-shared-instance)):
+
+```bash
+podman compose up -d --build          # container, on http://localhost:3000/mcp
+# or from source:
+npm start -- --transport http
+```
+
+### Claude Code
+
+Register it once for all projects:
+
+```bash
+claude mcp add --transport http --scope user redhat-security-data http://localhost:3000/mcp
+```
+
+Or in a project's `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "redhat-security-data": {
+      "type": "http",
+      "url": "http://localhost:3000/mcp"
+    }
+  }
+}
+```
+
+If you already have a stdio entry with the same name, remove it first (`claude mcp remove --scope user redhat-security-data`).
+
+### Claude Desktop
+
+Claude Desktop's config file starts local stdio servers. To point it at the shared HTTP instance, use the `mcp-remote` bridge:
+
+```json
+{
+  "mcpServers": {
+    "redhat-security-data": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "http://localhost:3000/mcp"]
+    }
+  }
+}
+```
+
 ## Verifying the Connection
 
 Once configured, restart Claude Desktop (or Claude Code). You should see the six tools available:

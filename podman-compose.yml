@@ -1,8 +1,21 @@
+---
+# Runs one shared instance of the MCP server over Streamable HTTP.
+# Clients connect to http://localhost:3000/mcp
 services:
   mcp-server:
     build:
       context: .
       dockerfile: Containerfile
-    stdin_open: true
+    image: redhat-security-data-mcp:latest
+    command: ["--transport", "http"]
     environment:
       - REDHAT_SECURITY_API_URL=https://access.redhat.com/hydra/rest/securitydata
+      # Listen on all interfaces inside the container; the port is published
+      # on the host's loopback only.
+      - MCP_HOST=0.0.0.0
+      - MCP_PORT=3000
+      # Host header names accepted (DNS rebinding protection).
+      - MCP_ALLOWED_HOSTS=localhost,127.0.0.1
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped

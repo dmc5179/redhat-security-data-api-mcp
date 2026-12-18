@@ -25,7 +25,22 @@ This compiles TypeScript from `src/` into `dist/`.
 npm start
 ```
 
-The server communicates over stdio (stdin/stdout) using the MCP protocol. It logs status messages to stderr so they don't interfere with the protocol transport.
+By default the server communicates over stdio (stdin/stdout) using the MCP protocol, so each MCP client starts its own copy. It logs status messages to stderr so they don't interfere with the protocol transport.
+
+### HTTP mode (one shared instance)
+
+To run a single long-lived instance that many clients connect to (for example every Claude Code session), use the Streamable HTTP transport:
+
+```bash
+npm start -- --transport http
+# or: MCP_TRANSPORT=http npm start
+```
+
+The MCP endpoint is `http://127.0.0.1:3000/mcp` (`POST` only). `GET /healthz` returns `{"status":"ok"}`.
+
+The server runs in stateless mode: every request gets a fresh MCP server instance, so there are no sessions to track or expire. That fits this server because all six tools are read-only API calls with no per-client state.
+
+The server has no authentication. Keep it bound to loopback (the default) or behind a trusted network boundary. When it listens on a loopback address, it rejects requests whose `Host` header isn't `localhost`, `127.0.0.1` or `[::1]` (DNS rebinding protection). If you bind `0.0.0.0`, set `MCP_ALLOWED_HOSTS` to keep that protection.
 
 ## Development Mode
 
@@ -49,16 +64,23 @@ Or manually with podman:
 podman build -t redhat-security-data-mcp -f Containerfile .
 ```
 
-Run with podman compose:
+Run one shared HTTP instance with podman compose:
 
 ```bash
-podman compose up --build
+podman compose up -d --build
+curl -s http://localhost:3000/healthz
 ```
 
-The `podman-compose.yml` sets `stdin_open: true` and points to the `Containerfile` so the stdio transport works inside the container.
+`podman-compose.yml` starts the container with `--transport http`, binds `0.0.0.0` inside the container, publishes the port only on the host's `127.0.0.1:3000`, and sets `MCP_ALLOWED_HOSTS=localhost,127.0.0.1`.
+
+The image's default entrypoint still uses stdio, so `podman run -i --rm redhat-security-data-mcp` keeps working for per-session use.
 
 ## Environment Variables
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `REDHAT_SECURITY_API_URL` | `https://access.redhat.com/hydra/rest/securitydata` | Base URL for the Red Hat Security Data API |
+| `MCP_TRANSPORT` | `stdio` | `stdio` or `http`. The `--transport <stdio\|http>` and `--http` command-line flags take precedence |
+| `MCP_HOST` | `127.0.0.1` | HTTP mode: address to bind |
+| `MCP_PORT` | `3000` | HTTP mode: port to listen on |
+| `MCP_ALLOWED_HOSTS` | localhost names when `MCP_HOST` is loopback, else unset | HTTP mode: comma-separated `Host` header names to accept (DNS rebinding protection). Set it when binding `0.0.0.0` |

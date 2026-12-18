@@ -23,7 +23,14 @@ npm run build
 npm start
 ```
 
-The server runs over stdio using the MCP protocol. See the docs below for connecting it to Claude Desktop or other MCP clients.
+The server speaks MCP over stdio by default. To run one shared instance that
+every Claude session connects to, start it in HTTP mode instead:
+
+```bash
+npm start -- --transport http     # listens on http://127.0.0.1:3000/mcp
+```
+
+See the docs below for connecting it to Claude Desktop, Claude Code, or other MCP clients.
 
 ## Documentation
 
@@ -35,7 +42,9 @@ The server runs over stdio using the MCP protocol. See the docs below for connec
 
 ```
 src/
-  index.ts          MCP server entry point and tool registration
+  index.ts          Entry point: picks the stdio or HTTP transport
+  server.ts         createServer(): registers the six tools
+  http.ts           Streamable HTTP transport (stateless, POST /mcp)
   api-client.ts     HTTP client for the Red Hat Security Data API
   tools/
     csaf.ts         search_csaf, get_csaf_details
@@ -43,7 +52,7 @@ src/
     oval.ts         list_oval_streams, get_oval_stream
 Containerfile       Multi-stage production build
 build.sh            Container image build script (Podman)
-podman-compose.yml  Local testing configuration (podman compose)
+podman-compose.yml  Runs one shared HTTP instance on localhost:3000
 ```
 
 ## License

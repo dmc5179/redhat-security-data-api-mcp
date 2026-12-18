@@ -11,7 +11,9 @@ stream data through six typed tools.
 
 ```
 src/
-  index.ts              MCP server entry point — registers all 6 tools on stdio transport
+  index.ts              Entry point — picks stdio (default) or HTTP transport
+  server.ts             createServer() — registers all 6 tools on a new McpServer
+  http.ts               Streamable HTTP transport, stateless, POST /mcp + GET /healthz
   api-client.ts         HTTP client — fetch-based, gzip-aware, configurable base URL
   tools/
     csaf.ts             search_csaf, get_csaf_details (Zod schemas + handlers)
@@ -24,18 +26,19 @@ docs/
   building.md           Build from source, container (Podman), env vars
   claude-desktop-setup.md  Claude Desktop and Claude Code MCP client config
   tools.md              Parameter reference for all six tools
-Containerfile           Multi-stage production build (node:20-alpine)
+Containerfile           Multi-stage production build (UBI 9, nodejs:20)
 build.sh                Podman container image build script
-podman-compose.yml      Local testing with podman compose
+podman-compose.yml      Shared HTTP instance on 127.0.0.1:3000
 ```
 
 ## Tech Stack
 
 - **Language**: TypeScript (Node.js v20+, ES2022, Node16 module resolution)
-- **MCP SDK**: `@modelcontextprotocol/sdk` — `McpServer` class with `StdioServerTransport`
+- **MCP SDK**: `@modelcontextprotocol/sdk` (official TypeScript SDK, not FastMCP) — `McpServer` class with `StdioServerTransport` or `StreamableHTTPServerTransport`
+- **HTTP**: `express` via the SDK's `createMcpExpressApp` (JSON parsing + Host header validation)
 - **Validation**: `zod` — all tool inputs have Zod schemas with LLM-facing descriptions
-- **HTTP**: Native `fetch` (no axios) — the API returns gzip by default and fetch handles it
-- **Container**: `node:20-alpine`, multi-stage build, runs as `node` user
+- **Outbound HTTP**: Native `fetch` (no axios) — the API returns gzip by default and fetch handles it
+- **Container**: UBI 9 (`ubi9/ubi` builder, `ubi9/ubi-minimal` runtime, `nodejs:20` module), multi-stage build, runs as UID 1001
 
 ## MCP Tools
 
@@ -54,12 +57,13 @@ podman-compose.yml      Local testing with podman compose
 npm install
 npm run build
 npm start                # runs on stdio
+npm start -- --transport http   # one shared instance on http://127.0.0.1:3000/mcp
 ```
 
 Container:
 ```bash
 ./build.sh               # podman build
-podman compose up --build # or run via compose
+podman compose up --build # shared HTTP instance on localhost:3000
 ```
 
 ## Environment Variables
@@ -67,6 +71,10 @@ podman compose up --build # or run via compose
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `REDHAT_SECURITY_API_URL` | `https://access.redhat.com/hydra/rest/securitydata` | API base URL |
+| `MCP_TRANSPORT` | `stdio` | `stdio` or `http` (`--transport`/`--http` flags override) |
+| `MCP_HOST` | `127.0.0.1` | HTTP bind address |
+| `MCP_PORT` | `3000` | HTTP port |
+| `MCP_ALLOWED_HOSTS` | loopback names if `MCP_HOST` is loopback | Accepted `Host` header names (DNS rebinding protection) |
 
 ## Connecting to Claude
 
@@ -141,6 +149,7 @@ Both phases offer "Option A: MCP server" (preferred, interactive) and
   Claude can reason about the failure rather than getting an opaque crash.
 - **Containerfile over Dockerfile**: Project uses Podman tooling throughout
   (Containerfile, build.sh with podman, podman-compose.yml).
+- **Stateless HTTP**: Each `POST /mcp` gets a fresh server and transport (no session IDs). The tools hold no per-client state, so one process can serve every Claude session without session bookkeeping.
 - **Logging to stderr**: The MCP stdio transport uses stdout for protocol
   messages. All server logging goes to stderr to avoid corrupting the transport.
 
