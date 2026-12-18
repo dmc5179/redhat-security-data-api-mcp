@@ -1,0 +1,27 @@
+# Shared Red Hat Security Data API MCP server over Streamable HTTP.
+# Clients connect to http://localhost:3000/mcp
+# Install: copy to ~/.config/containers/systemd/, then
+#   systemctl --user daemon-reload && systemctl --user start redhat-security-data-mcp
+# Start at boot without logging in: loginctl enable-linger "$USER"
+# Update: rebuild the image with ./build.sh,
+# then: systemctl --user restart redhat-security-data-mcp
+[Unit]
+Description=Red Hat Security Data API MCP server (HTTP)
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image=localhost/redhat-security-data-mcp:latest
+ContainerName=redhat-security-data-mcp
+Exec=--transport http
+PublishPort=127.0.0.1:3000:3000
+Environment=MCP_HOST=0.0.0.0
+Environment=MCP_PORT=3000
+Environment=MCP_ALLOWED_HOSTS=localhost,127.0.0.1
+
+[Service]
+Restart=always
+TimeoutStartSec=60
+
+[Install]
+WantedBy=default.target

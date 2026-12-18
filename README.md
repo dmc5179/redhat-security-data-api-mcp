@@ -53,6 +53,7 @@ src/
 Containerfile       Multi-stage production build
 build.sh            Container image build script (Podman)
 podman-compose.yml  Runs one shared HTTP instance on localhost:3000
+deploy/             Quadlet unit to run that instance as a systemd user service
 ```
 
 ## License

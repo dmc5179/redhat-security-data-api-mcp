@@ -73,6 +73,22 @@ curl -s http://localhost:3000/healthz
 
 `podman-compose.yml` starts the container with `--transport http`, binds `0.0.0.0` inside the container, publishes the port only on the host's `127.0.0.1:3000`, and sets `MCP_ALLOWED_HOSTS=localhost,127.0.0.1`.
 
+### Run as a systemd service (Quadlet)
+
+To keep the shared instance running across logouts and reboots, use the rootless Quadlet unit in `deploy/` instead of compose. It uses the same settings as `podman-compose.yml` and needs the image built locally first:
+
+```bash
+./build.sh
+mkdir -p ~/.config/containers/systemd
+cp deploy/redhat-security-data-mcp.container ~/.config/containers/systemd/
+systemctl --user daemon-reload
+systemctl --user start redhat-security-data-mcp
+loginctl enable-linger "$USER"     # start at boot without logging in
+curl -s http://localhost:3000/healthz
+```
+
+systemd restarts the container if it exits. After code changes, rebuild with `./build.sh` and run `systemctl --user restart redhat-security-data-mcp`. Logs: `journalctl --user -u redhat-security-data-mcp`.
+
 The image's default entrypoint still uses stdio, so `podman run -i --rm redhat-security-data-mcp` keeps working for per-session use.
 
 ## Environment Variables

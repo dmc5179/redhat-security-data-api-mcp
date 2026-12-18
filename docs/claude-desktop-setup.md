@@ -61,6 +61,7 @@ With stdio, every Claude session starts its own copy of the server. To run one i
 
 ```bash
 podman compose up -d --build          # container, on http://localhost:3000/mcp
+# or as a systemd user service that starts at boot: see building.md, "Run as a systemd service (Quadlet)"
 # or from source:
 npm start -- --transport http
 ```

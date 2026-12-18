@@ -29,6 +29,8 @@ docs/
 Containerfile           Multi-stage production build (UBI 9, nodejs:22)
 build.sh                Podman container image build script
 podman-compose.yml      Shared HTTP instance on 127.0.0.1:3000
+deploy/
+  redhat-security-data-mcp.container  Rootless Quadlet unit: shared HTTP instance as a systemd user service
 ```
 
 ## Tech Stack
